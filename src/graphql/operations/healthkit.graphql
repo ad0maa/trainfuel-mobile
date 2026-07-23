@@ -1,0 +1,8 @@
+mutation SyncHealthSamples($samples: [HealthSampleInput!]!) {
+  syncHealthSamples(samples: $samples) {
+    id
+    kind
+    sampledAt
+    sourceId
+  }
+}

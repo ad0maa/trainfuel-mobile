@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from '@apollo/client/react';
+import { isHealthDataAvailableAsync } from '@kingstinct/react-native-healthkit';
 import * as WebBrowser from 'expo-web-browser';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 import {
@@ -10,6 +11,7 @@ import {
   SaveProfileDocument,
   StravaIntegrationStatusDocument,
 } from '@/graphql/generated/graphql';
+import { syncHealthKit } from '@/lib/healthkit';
 import { useAuthStore } from '@/store/auth';
 
 // Card shared by both integrations — same connected/error/disconnected
@@ -21,14 +23,14 @@ function IntegrationStatusView({
 }) {
   if (!status) return null;
   if (!status.connected) {
-    return <Text className="text-gray-500 dark:text-gray-400">Not connected.</Text>;
+    return <Text className="text-muted dark:text-muted-dark">Not connected.</Text>;
   }
   return (
     <View className="gap-1">
-      <Text className="text-green-600">Connected{status.status === 'ERROR' ? ' — error' : ''}</Text>
-      {status.statusDetail ? <Text className="text-sm text-red-500">{status.statusDetail}</Text> : null}
+      <Text className="text-success dark:text-success-dark">Connected{status.status === 'ERROR' ? ' — error' : ''}</Text>
+      {status.statusDetail ? <Text className="text-sm text-danger dark:text-danger-dark">{status.statusDetail}</Text> : null}
       {status.lastSyncedAt ? (
-        <Text className="text-xs text-gray-500">Last synced {new Date(status.lastSyncedAt).toLocaleString()}</Text>
+        <Text className="text-xs text-muted dark:text-muted-dark">Last synced {new Date(status.lastSyncedAt).toLocaleString()}</Text>
       ) : null}
     </View>
   );
@@ -58,29 +60,29 @@ function ProfileSection() {
   }
 
   return (
-    <View className="mb-6 rounded-lg border border-gray-200 p-4 dark:border-gray-800">
-      <Text className="mb-3 text-lg font-semibold text-black dark:text-white">Profile</Text>
+    <View className="mb-6 rounded-lg border border-line bg-surface p-4 dark:border-line-dark dark:bg-surface-dark">
+      <Text className="mb-3 text-lg font-semibold text-ink dark:text-ink-dark">Profile</Text>
 
       <View className="mb-3 flex-row gap-2">
         {(['MALE', 'FEMALE'] as const).map((option) => (
           <TouchableOpacity
             key={option}
-            className={`rounded-md px-3 py-2 ${sex === option ? 'bg-blue-600' : 'bg-gray-200 dark:bg-gray-800'}`}
+            className={`rounded-md px-3 py-2 ${sex === option ? 'bg-accent dark:bg-accent-dark' : 'bg-surface2 dark:bg-surface2-dark'}`}
             onPress={() => setSex(option)}>
-            <Text className={sex === option ? 'text-white' : 'text-black dark:text-white'}>{option}</Text>
+            <Text className={sex === option ? 'text-onAccent dark:text-onAccent-dark' : 'text-ink dark:text-ink-dark'}>{option}</Text>
           </TouchableOpacity>
         ))}
       </View>
 
       <TextInput
-        className="mb-2 rounded-lg border border-gray-300 px-4 py-3 text-black dark:border-gray-700 dark:text-white"
+        className="mb-2 rounded-lg border border-line px-4 py-3 text-ink dark:border-line-dark dark:text-ink-dark"
         placeholder="Height (cm)"
         keyboardType="numeric"
         value={heightCm}
         onChangeText={setHeightCm}
       />
       <TextInput
-        className="mb-3 rounded-lg border border-gray-300 px-4 py-3 text-black dark:border-gray-700 dark:text-white"
+        className="mb-3 rounded-lg border border-line px-4 py-3 text-ink dark:border-line-dark dark:text-ink-dark"
         placeholder="Current weight (kg)"
         keyboardType="numeric"
         value={currentWeightKg}
@@ -88,7 +90,7 @@ function ProfileSection() {
       />
 
       <TouchableOpacity
-        className="items-center rounded-lg bg-blue-600 py-3 disabled:opacity-50"
+        className="items-center rounded-lg bg-accent dark:bg-accent-dark py-3 disabled:opacity-50"
         disabled={loading || !profile}
         onPress={async () => {
           if (!profile) return;
@@ -106,11 +108,11 @@ function ProfileSection() {
           setSaved(true);
           setTimeout(() => setSaved(false), 2000);
         }}>
-        <Text className="font-semibold text-white">{saved ? 'Saved!' : 'Save'}</Text>
+        <Text className="font-semibold text-onAccent dark:text-onAccent-dark">{saved ? 'Saved!' : 'Save'}</Text>
       </TouchableOpacity>
 
       {!profile ? (
-        <Text className="mt-2 text-sm text-gray-500">
+        <Text className="mt-2 text-sm text-muted dark:text-muted-dark">
           No profile yet — complete onboarding on the web app first (mobile profile creation isn&apos;t built yet).
         </Text>
       ) : null}
@@ -122,8 +124,8 @@ function StravaSection() {
   const { data, refetch } = useQuery(StravaIntegrationStatusDocument);
 
   return (
-    <View className="mb-6 rounded-lg border border-gray-200 p-4 dark:border-gray-800">
-      <Text className="mb-3 text-lg font-semibold text-black dark:text-white">Strava</Text>
+    <View className="mb-6 rounded-lg border border-line bg-surface p-4 dark:border-line-dark dark:bg-surface-dark">
+      <Text className="mb-3 text-lg font-semibold text-ink dark:text-ink-dark">Strava</Text>
       <IntegrationStatusView status={data?.integrationStatus} />
       {!data?.integrationStatus.connected && data?.stravaConnectUrl ? (
         <TouchableOpacity
@@ -138,7 +140,7 @@ function StravaSection() {
             await WebBrowser.openBrowserAsync(data.stravaConnectUrl);
             refetch();
           }}>
-          <Text className="font-semibold text-white">Connect Strava</Text>
+          <Text className="font-semibold text-onAccent dark:text-onAccent-dark">Connect Strava</Text>
         </TouchableOpacity>
       ) : null}
     </View>
@@ -151,31 +153,89 @@ function HevySection() {
   const [connectHevy, { loading }] = useMutation(ConnectHevyDocument);
 
   return (
-    <View className="mb-6 rounded-lg border border-gray-200 p-4 dark:border-gray-800">
-      <Text className="mb-3 text-lg font-semibold text-black dark:text-white">Hevy</Text>
+    <View className="mb-6 rounded-lg border border-line bg-surface p-4 dark:border-line-dark dark:bg-surface-dark">
+      <Text className="mb-3 text-lg font-semibold text-ink dark:text-ink-dark">Hevy</Text>
       <IntegrationStatusView status={data?.integrationStatus} />
       {!data?.integrationStatus.connected ? (
         <View className="mt-3 gap-2">
-          <Text className="text-sm text-gray-500">Requires Hevy Pro — paste your personal API key.</Text>
+          <Text className="text-sm text-muted dark:text-muted-dark">Requires Hevy Pro — paste your personal API key.</Text>
           <TextInput
-            className="rounded-lg border border-gray-300 px-4 py-3 text-black dark:border-gray-700 dark:text-white"
+            className="rounded-lg border border-line px-4 py-3 text-ink dark:border-line-dark dark:text-ink-dark"
             placeholder="Hevy API key"
             secureTextEntry
             value={apiKey}
             onChangeText={setApiKey}
           />
           <TouchableOpacity
-            className="items-center rounded-lg bg-blue-600 py-3 disabled:opacity-50"
+            className="items-center rounded-lg bg-accent dark:bg-accent-dark py-3 disabled:opacity-50"
             disabled={loading || !apiKey}
             onPress={async () => {
               await connectHevy({ variables: { apiKey } });
               setApiKey('');
               refetch();
             }}>
-            <Text className="font-semibold text-white">Connect Hevy</Text>
+            <Text className="font-semibold text-onAccent dark:text-onAccent-dark">Connect Hevy</Text>
           </TouchableOpacity>
         </View>
       ) : null}
+    </View>
+  );
+}
+
+// No server-side "integration status" exists for HealthKit the way
+// Strava/Hevy have IntegrationAccount.status — sync here is purely
+// device-to-server, so status is tracked locally rather than via a new
+// GraphQL field. Mirrors the same connected/error visual language as
+// IntegrationStatusView above without reusing it directly, since there's
+// no `connected` boolean (HealthKit "availability" isn't a connect/
+// disconnect toggle — see syncHealthKit's own no-op-on-unavailable note).
+function HealthKitSection() {
+  const [available, setAvailable] = useState<boolean | null>(null);
+  const [syncing, setSyncing] = useState(false);
+  const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    isHealthDataAvailableAsync().then(setAvailable);
+  }, []);
+
+  const runSync = async () => {
+    setSyncing(true);
+    setError(null);
+    try {
+      await syncHealthKit();
+      setLastSyncedAt(new Date());
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Sync failed.');
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  return (
+    <View className="mb-6 rounded-lg border border-line bg-surface p-4 dark:border-line-dark dark:bg-surface-dark">
+      <Text className="mb-3 text-lg font-semibold text-ink dark:text-ink-dark">HealthKit</Text>
+      {available === false ? (
+        <Text className="text-muted dark:text-muted-dark">
+          Not available on this device (Android, or a build without the HealthKit entitlement).
+        </Text>
+      ) : (
+        <>
+          <Text className="mb-2 text-sm text-muted dark:text-muted-dark">
+            Syncs body weight and active energy — read-only.
+          </Text>
+          {error ? <Text className="mb-2 text-sm text-danger dark:text-danger-dark">{error}</Text> : null}
+          {lastSyncedAt ? (
+            <Text className="mb-2 text-xs text-muted dark:text-muted-dark">Last synced {lastSyncedAt.toLocaleString()}</Text>
+          ) : null}
+          <TouchableOpacity
+            className="items-center rounded-lg bg-accent dark:bg-accent-dark py-3 disabled:opacity-50"
+            disabled={syncing || available === null}
+            onPress={runSync}>
+            <Text className="font-semibold text-onAccent dark:text-onAccent-dark">{syncing ? 'Syncing…' : 'Grant access & sync'}</Text>
+          </TouchableOpacity>
+        </>
+      )}
     </View>
   );
 }
@@ -184,22 +244,23 @@ export default function SettingsScreen() {
   const logOut = useAuthStore((state) => state.logOut);
 
   return (
-    <ScrollView className="flex-1 bg-white px-4 dark:bg-black" contentContainerStyle={{ paddingTop: 16, paddingBottom: 32 }}>
-      <Text className="mb-4 text-2xl font-bold text-black dark:text-white">Settings</Text>
+    <ScrollView className="flex-1 bg-bg px-4 dark:bg-bg-dark" contentContainerStyle={{ paddingTop: 16, paddingBottom: 32 }}>
+      <Text className="mb-4 text-2xl font-bold text-ink dark:text-ink-dark">Settings</Text>
 
       <ProfileSection />
       <StravaSection />
       <HevySection />
+      <HealthKitSection />
 
       <TouchableOpacity
-        className="items-center rounded-lg border border-red-500 py-3"
+        className="items-center rounded-lg border border-danger dark:border-danger-dark py-3"
         onPress={() =>
           Alert.alert('Sign out?', undefined, [
             { text: 'Cancel', style: 'cancel' },
             { text: 'Sign out', style: 'destructive', onPress: () => logOut() },
           ])
         }>
-        <Text className="font-semibold text-red-500">Sign out</Text>
+        <Text className="font-semibold text-danger dark:text-danger-dark">Sign out</Text>
       </TouchableOpacity>
     </ScrollView>
   );
