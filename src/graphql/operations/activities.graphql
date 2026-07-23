@@ -1,0 +1,35 @@
+query CompletedActivities($from: DateTime, $to: DateTime) {
+  scheduledItems(from: $from, to: $to) {
+    id
+    title
+    type
+    scheduledAt
+    durationMin
+    status
+    completion {
+      id
+      completedAt
+      source
+      matchConfidence
+    }
+  }
+}
+
+query UnmatchedExternalActivities {
+  unmatchedExternalActivities {
+    id
+    source
+    activityType
+    startedAt
+    durationSec
+    distanceM
+    energyKcal
+  }
+}
+
+mutation LinkExternalActivity($externalActivityId: String!, $scheduledItemId: String!) {
+  linkExternalActivity(externalActivityId: $externalActivityId, scheduledItemId: $scheduledItemId) {
+    id
+    status
+  }
+}

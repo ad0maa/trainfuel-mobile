@@ -57,10 +57,16 @@ This is a single long-lived token (30 days), no refresh pair yet — see the api
 
 ```
 src/
-  app/                    Expo Router screens (file-based routing)
+  app/
     _layout.tsx           Root layout — Apollo + TanStack Query providers, auth bootstrap/redirect
     login.tsx             Login screen
-    index.tsx             Today screen (tick/skip scheduled items)
+    (app)/                Tab group (Today/Diary/Activities/Plan/Settings)
+      _layout.tsx          Tab navigator
+      index.tsx            Today — tick/skip scheduled items
+      diary.tsx            Food diary — search, quantity, barcode scan, meal-slot totals
+      activities.tsx       Completed history + unmatched-activity linking
+      plan.tsx             Training block view + generate-plan form
+      settings.tsx         Profile, Strava/Hevy connect, sign out
   lib/
     apolloClient.ts        Apollo Client + auth header link
   store/
@@ -69,3 +75,10 @@ src/
     operations/            .graphql operation files (source of truth for codegen)
     generated/              codegen output (gitignored)
 ```
+
+## Known backend gaps (not fixable from this repo alone)
+
+- **No server-side barcode lookup.** `Food.barcode` exists in the schema but `searchFoods` only does text search — there's no `foodByBarcode` query or `createFood`/`createCustomFood` mutation, despite `FoodSource.CUSTOM` existing. The Diary screen's barcode scanner therefore just feeds the scanned digits into `searchFoods` as a text query, which only matches if that exact code happens to already be indexed in a food's name — unreliable. Needs a trainfuel api change (either a barcode-arg on search, or a custom-food creation path from an Open Food Facts lookup) before barcode scanning is actually reliable.
+- **No per-activity detail query.** `unmatchedExternalActivities` lists unmatched activities, but there's no way to fetch a single `ExternalActivity` (with distance/pace/HR) once it's matched to a `ScheduledItem` — `Completion.externalActivityId` isn't resolvable further. The Activities screen's history list only shows what `ScheduledItem`/`Completion` already exposes (title, date, source) — no distance/pace stat grid like the donor app's activity-detail screen.
+- **Strava connect is web-mediated, not a true native OAuth flow.** `STRAVA_OAUTH_REDIRECT_URI` is fixed to the web app's `/settings` page (there's no mobile-specific callback registered with Strava). Settings' "Connect Strava" button opens the OAuth URL in an in-app browser and just refetches status on return — the actual `connectStrava` code exchange happens server-side when the redirect lands on the web app, not from this app directly. Works, but means a user has to have the web app reachable to complete the connection.
+- **Mobile profile creation isn't built.** `saveProfile` requires `sex`/`birthDate`/`heightCm` already set — the Settings screen's profile form can only edit an *existing* profile (created via the web app's onboarding flow), not create one from scratch on mobile yet.

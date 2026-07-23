@@ -1,0 +1,63 @@
+query FoodLogEntries($loggedFor: DateTime) {
+  foodLogEntries(loggedFor: $loggedFor) {
+    id
+    foodId
+    food {
+      id
+      name
+      brand
+    }
+    loggedFor
+    meal
+    quantity
+    unit
+    nutrients
+  }
+}
+
+query SearchFoods($query: String!, $limit: Int) {
+  searchFoods(query: $query, limit: $limit) {
+    id
+    name
+    brand
+    barcode
+    isLiquid
+    per100
+    servings {
+      id
+      label
+      grams
+    }
+  }
+}
+
+mutation CreateFoodLogEntry($input: CreateFoodLogEntryInput!) {
+  createFoodLogEntry(input: $input) {
+    id
+    meal
+    quantity
+    unit
+    nutrients
+    food {
+      name
+    }
+  }
+}
+
+mutation DeleteFoodLogEntry($id: String!) {
+  deleteFoodLogEntry(id: $id) {
+    id
+  }
+}
+
+query TodayEnergySummaryForDiary {
+  todayEnergySummary {
+    date
+    targetKcal
+    intakeKcal
+    intakeProteinG
+    intakeCarbsG
+    intakeFatG
+    flooredAtBmr
+  }
+}

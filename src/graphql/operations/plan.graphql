@@ -1,0 +1,37 @@
+query TrainingBlocks {
+  trainingBlocks {
+    id
+    name
+    phase
+    startDate
+    endDate
+    notes
+    sessions {
+      id
+      title
+      type
+      scheduledAt
+      durationMin
+      status
+    }
+  }
+}
+
+mutation GenerateTrainingPlan($input: GenerateTrainingPlanInput!) {
+  generateTrainingPlan(input: $input) {
+    entryWeekNo
+    feasibility {
+      isFeasible
+      weeksRemaining
+      suggestedGoalDate
+      message
+    }
+    blocks {
+      id
+      name
+      phase
+      startDate
+      endDate
+    }
+  }
+}

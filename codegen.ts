@@ -15,6 +15,23 @@ const config: CodegenConfig = {
   generates: {
     './src/graphql/generated/': {
       preset: 'client',
+      config: {
+        // Without this, DateTime/Date/Time scalars come through as
+        // `unknown`, forcing an `as string` cast at every `new Date(...)`
+        // call site. The api serializes all of them as ISO strings (or
+        // plain YYYY-MM-DD for Date) over the wire, so `string` is the
+        // honest client-side type. JSON/JSONObject stay loosely typed
+        // (Food.per100, FoodLogEntry.nutrients) since their shape is
+        // genuinely dynamic per SPEC.md §3.4 — see api/src/graphql's own
+        // JSON scalar comments.
+        scalars: {
+          DateTime: 'string',
+          Date: 'string',
+          Time: 'string',
+          JSON: 'Record<string, any>',
+          JSONObject: 'Record<string, any>',
+        },
+      },
     },
   },
 }

@@ -1,0 +1,70 @@
+query MyProfile {
+  myProfile {
+    id
+    sex
+    birthDate
+    heightCm
+    goalWeightKg
+    weeklyWeightDeltaKg
+    activityBaseline
+    proteinTargetGPerDay
+    timezone
+    currentWeightKg
+  }
+}
+
+mutation SaveProfile($input: SaveProfileInput!) {
+  saveProfile(input: $input) {
+    id
+    sex
+    birthDate
+    heightCm
+    goalWeightKg
+    weeklyWeightDeltaKg
+    activityBaseline
+    proteinTargetGPerDay
+    timezone
+    currentWeightKg
+  }
+}
+
+query StravaIntegrationStatus {
+  integrationStatus(provider: STRAVA) {
+    provider
+    connected
+    status
+    statusDetail
+    lastSyncedAt
+  }
+  stravaConnectUrl
+}
+
+mutation ConnectStrava($code: String!) {
+  connectStrava(code: $code) {
+    provider
+    connected
+    status
+    statusDetail
+    lastSyncedAt
+  }
+}
+
+query HevyIntegrationStatus {
+  integrationStatus(provider: HEVY) {
+    provider
+    connected
+    status
+    statusDetail
+    lastSyncedAt
+  }
+}
+
+mutation ConnectHevy($apiKey: String!) {
+  connectHevy(apiKey: $apiKey) {
+    provider
+    connected
+    status
+    statusDetail
+    lastSyncedAt
+  }
+}
