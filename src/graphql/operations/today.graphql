@@ -1,0 +1,37 @@
+query TodayScheduledItems {
+  todayScheduledItems {
+    id
+    title
+    type
+    status
+    scheduledAt
+    durationMin
+    description
+    completion {
+      id
+      source
+      matchConfidence
+      completedAt
+    }
+  }
+}
+
+mutation CompleteScheduledItem($id: String!, $notes: String, $force: Boolean) {
+  completeScheduledItem(id: $id, notes: $notes, force: $force) {
+    id
+    status
+    completion {
+      id
+      source
+      matchConfidence
+      completedAt
+    }
+  }
+}
+
+mutation SkipScheduledItem($id: String!) {
+  skipScheduledItem(id: $id) {
+    id
+    status
+  }
+}

@@ -1,0 +1,7 @@
+mutation MobileLogin($email: String!, $password: String!) {
+  mobileLogin(email: $email, password: $password) {
+    token
+    userId
+    email
+  }
+}
