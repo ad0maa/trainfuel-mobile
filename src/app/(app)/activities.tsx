@@ -51,41 +51,41 @@ export default function ActivitiesScreen() {
   const linkTargets = (linkTargetsData?.scheduledItems ?? []).filter((item) => item.status === 'PLANNED');
 
   return (
-    <ScrollView className="flex-1 bg-white px-4 dark:bg-black" contentContainerStyle={{ paddingTop: 16, paddingBottom: 32 }}>
-      <Text className="mb-4 text-2xl font-bold text-black dark:text-white">Activities</Text>
+    <ScrollView className="flex-1 bg-bg px-4 dark:bg-bg-dark" contentContainerStyle={{ paddingTop: 16, paddingBottom: 32 }}>
+      <Text className="mb-4 text-2xl font-bold text-ink dark:text-ink-dark">Activities</Text>
 
       {unmatched.length > 0 ? (
         <View className="mb-6">
-          <Text className="mb-2 text-lg font-semibold text-black dark:text-white">Unmatched</Text>
+          <Text className="mb-2 text-lg font-semibold text-ink dark:text-ink-dark">Unmatched</Text>
           {unmatched.map((activity) => (
             <TouchableOpacity
               key={activity.id}
-              className="mb-2 flex-row items-center justify-between rounded-lg border border-amber-400 p-3"
+              className="mb-2 flex-row items-center justify-between rounded-lg border border-warning p-3 dark:border-warning-dark"
               onPress={() => setLinkingActivityId(activity.id)}>
               <View>
-                <Text className="text-black dark:text-white">{activity.activityType}</Text>
-                <Text className="text-xs text-gray-500">
+                <Text className="text-ink dark:text-ink-dark">{activity.activityType}</Text>
+                <Text className="text-xs text-muted dark:text-muted-dark">
                   {new Date(activity.startedAt).toLocaleDateString()}
                   {formatDistance(activity.distanceM) ? ` · ${formatDistance(activity.distanceM)}` : ''}
                   {formatDuration(activity.durationSec) ? ` · ${formatDuration(activity.durationSec)}` : ''}
                 </Text>
               </View>
-              <Text className="text-blue-600">Link</Text>
+              <Text className="text-accent dark:text-accent-dark">Link</Text>
             </TouchableOpacity>
           ))}
         </View>
       ) : null}
 
-      <Text className="mb-2 text-lg font-semibold text-black dark:text-white">History</Text>
+      <Text className="mb-2 text-lg font-semibold text-ink dark:text-ink-dark">History</Text>
       {!completedLoading && completed.length === 0 ? (
-        <Text className="text-gray-500">
+        <Text className="text-muted dark:text-muted-dark">
           No completed activities in the last 30 days. Connect Strava or Hevy in Settings to sync automatically.
         </Text>
       ) : null}
       {completed.map((item) => (
-        <View key={item.id} className="mb-2 rounded-lg border border-gray-200 p-3 dark:border-gray-800">
-          <Text className="text-black dark:text-white">{item.title}</Text>
-          <Text className="text-xs text-gray-500">
+        <View key={item.id} className="mb-2 rounded-lg border border-line bg-surface p-3 dark:border-line-dark dark:bg-surface-dark">
+          <Text className="text-ink dark:text-ink-dark">{item.title}</Text>
+          <Text className="text-xs text-muted dark:text-muted-dark">
             {new Date(item.scheduledAt).toLocaleDateString()} · via {item.completion?.source ?? 'Manual'}
           </Text>
         </View>
@@ -93,16 +93,16 @@ export default function ActivitiesScreen() {
 
       <Modal visible={!!linkingActivityId} animationType="slide" transparent onRequestClose={() => setLinkingActivityId(null)}>
         <View className="flex-1 justify-end bg-black/40">
-          <View className="rounded-t-2xl bg-white p-4 dark:bg-black" style={{ maxHeight: '70%' }}>
-            <Text className="mb-3 text-lg font-semibold text-black dark:text-white">Link to a planned session</Text>
+          <View className="rounded-t-2xl bg-surface p-4 dark:bg-surface-dark" style={{ maxHeight: '70%' }}>
+            <Text className="mb-3 text-lg font-semibold text-ink dark:text-ink-dark">Link to a planned session</Text>
             <ScrollView>
               {linkTargets.length === 0 ? (
-                <Text className="text-gray-500">No upcoming planned sessions to link to.</Text>
+                <Text className="text-muted dark:text-muted-dark">No upcoming planned sessions to link to.</Text>
               ) : (
                 linkTargets.map((target) => (
                   <TouchableOpacity
                     key={target.id}
-                    className="border-b border-gray-100 py-3 dark:border-gray-900"
+                    className="border-b border-line py-3 dark:border-line-dark"
                     onPress={async () => {
                       if (!linkingActivityId) return;
                       await linkExternalActivity({
@@ -111,14 +111,14 @@ export default function ActivitiesScreen() {
                       setLinkingActivityId(null);
                       refetchUnmatched();
                     }}>
-                    <Text className="text-black dark:text-white">{target.title}</Text>
-                    <Text className="text-xs text-gray-500">{new Date(target.scheduledAt).toLocaleDateString()}</Text>
+                    <Text className="text-ink dark:text-ink-dark">{target.title}</Text>
+                    <Text className="text-xs text-muted dark:text-muted-dark">{new Date(target.scheduledAt).toLocaleDateString()}</Text>
                   </TouchableOpacity>
                 ))
               )}
             </ScrollView>
             <TouchableOpacity className="mt-3 items-center py-2" onPress={() => setLinkingActivityId(null)}>
-              <Text className="text-blue-600">Cancel</Text>
+              <Text className="text-accent dark:text-accent-dark">Cancel</Text>
             </TouchableOpacity>
           </View>
         </View>

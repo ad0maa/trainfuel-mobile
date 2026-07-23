@@ -31,6 +31,22 @@ query SearchFoods($query: String!, $limit: Int) {
   }
 }
 
+query FoodByBarcode($barcode: String!) {
+  foodByBarcode(barcode: $barcode) {
+    id
+    name
+    brand
+    barcode
+    isLiquid
+    per100
+    servings {
+      id
+      label
+      grams
+    }
+  }
+}
+
 mutation CreateFoodLogEntry($input: CreateFoodLogEntryInput!) {
   createFoodLogEntry(input: $input) {
     id
